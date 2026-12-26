@@ -1,0 +1,74 @@
+<resources>
+    <string name="app_name">TurnDevOn</string>
+    <string name="header_title">TurnDevOn</string>
+    <string name="action_details_cd">System status and setup guide</string>
+
+    <string name="hero_label">Developer options</string>
+    <string name="status_checking">Checking…</string>
+    <string name="status_enabled">Enabled</string>
+    <string name="status_disabled">Disabled</string>
+    <string name="status_restricted">Restricted</string>
+
+    <string name="subtitle_checking">Reading system state</string>
+    <string name="subtitle_enabled">Active in system settings</string>
+    <string name="subtitle_disabled">Off in system settings</string>
+    <string name="subtitle_permission_needed">Grant toggle access to switch here</string>
+    <string name="subtitle_restricted">Disabled by device policy</string>
+    <string name="subtitle_updating">Updating system setting…</string>
+
+    <string name="toggle_cd_checking">Reading developer mode status.</string>
+    <string name="toggle_cd_enabled">Developer mode is enabled. Tap to disable.</string>
+    <string name="toggle_cd_disabled">Developer mode is disabled. Tap to enable.</string>
+    <string name="toggle_cd_needs_access">Toggle access required. Tap to view setup instructions.</string>
+    <string name="toggle_cd_restricted">Developer mode is restricted by device policy.</string>
+
+    <string name="action_open_dev_settings">Open Developer Settings</string>
+    <string name="action_open_settings">Open System Settings</string>
+    <string name="action_about_phone_short">About phone</string>
+    <string name="action_settings_short">Settings</string>
+    <string name="action_copy_command">Copy command</string>
+    <string name="action_copied">Copied</string>
+    <string name="action_refresh">Refresh status</string>
+    <string name="action_close">Close</string>
+
+    <string name="access_pill_checking">Checking access…</string>
+    <string name="access_pill_ready">Toggle access active</string>
+    <string name="access_pill_setup">Setup required</string>
+    <string name="access_pill_restricted">Policy restricted</string>
+
+    <string name="setup_card_title">One-time toggle access</string>
+    <string name="setup_card_body">Android requires WRITE_SECURE_SETTINGS to toggle Developer options from an app. Grant it once over ADB (no root needed):</string>
+    <string name="setup_card_restricted_title">Restricted by device policy</string>
+    <string name="setup_card_restricted_body">This user profile disallows debugging features. Contact your device administrator to change this policy.</string>
+
+    <string name="sheet_title">Status &amp; Access</string>
+    <string name="sheet_section_diagnostics">Live status</string>
+    <string name="sheet_row_dev_mode">Developer options</string>
+    <string name="sheet_row_permission">Toggle access</string>
+    <string name="sheet_row_restriction">Policy restriction</string>
+    <string name="sheet_row_adb">USB debugging</string>
+    <string name="sheet_row_package">Package name</string>
+
+    <string name="value_on">On</string>
+    <string name="value_off">Off</string>
+    <string name="value_granted">Granted</string>
+    <string name="value_not_granted">Not granted</string>
+    <string name="value_none">None</string>
+    <string name="value_blocked">Blocked</string>
+
+    <string name="sheet_section_adb">ADB commands</string>
+    <string name="sheet_adb_grant_label">Grant toggle access</string>
+    <string name="sheet_adb_revoke_label">Revoke toggle access</string>
+    <string name="sheet_adb_note">Toggling here only changes the Developer options flag (DEVELOPMENT_SETTINGS_ENABLED). Granting WRITE_SECURE_SETTINGS persists across toggles and is removed automatically if you uninstall the app.</string>
+    <string name="sheet_manual_note">Without ADB, tap Build number 7 times in About phone to unlock Developer options manually.</string>
+
+    <string name="msg_toggle_access_required">Grant WRITE_SECURE_SETTINGS via ADB to toggle Developer options here.</string>
+    <string name="msg_toggle_blocked_by_policy">Debugging features are disabled by device policy.</string>
+    <string name="msg_toggle_rejected_by_system">Android rejected the change. Open Developer Settings to toggle it manually.</string>
+    <string name="msg_dev_settings_unavailable">Developer options screen is unavailable on this device.</string>
+    <string name="msg_about_phone_unavailable">Could not open About phone. Opening System Settings instead.</string>
+    <string name="msg_settings_unavailable">Could not open system settings on this device.</string>
+    <string name="msg_command_copied">Command copied to clipboard</string>
+    <string name="msg_copy_failed">Could not copy to clipboard on this device.</string>
+    <string name="msg_read_state_failed">Could not read Developer options state. Tap refresh to try again.</string>
+</resources>

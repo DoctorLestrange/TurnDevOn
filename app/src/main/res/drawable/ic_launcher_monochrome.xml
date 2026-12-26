@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crisp monochrome pill toggle silhouette with transparent knob cutout for Android 13+ themed icons -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M34,39 L74,39 A15,15 0 0,1 74,69 L34,69 A15,15 0 0,1 34,39 Z M73,44 A10,10 0 1,0 73,64 A10,10 0 1,0 73,44 Z" />
+    <!-- Subtle inner dot inside knob cavity -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M73,50.5 A3.5,3.5 0 1,0 73,57.5 A3.5,3.5 0 1,0 73,50.5 Z" />
+</vector>

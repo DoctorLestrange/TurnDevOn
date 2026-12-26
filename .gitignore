@@ -1,0 +1,70 @@
+# Built application files
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.mapping
+
+# Gradle & build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+**/output-metadata.json
+
+# Local machine & SDK config
+local.properties
+
+# Signing keys, certificates & secrets (NEVER commit these)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pk8
+*.pem
+*.key
+*.crt
+*.cer
+keystore.properties
+signing.properties
+secrets.properties
+SIGNING_KEYS*.txt
+signing-info*.txt
+keystore-backup*.txt
+.env
+.env.*
+google-services.json
+
+# Android Studio / IntelliJ IDEA
+*.iml
+.idea/
+*.iws
+*.ipr
+out/
+
+# Debug / preview / profiling artifacts
+*.hprof
+*.log
+.android-preview/
+lint-results*.html
+lint-results*.xml
+lint-results*.txt
+
+# OS junk
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editor temp files
+*.swp
+*.swo
+*~
+.vscode/
