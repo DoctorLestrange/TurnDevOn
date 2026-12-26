@@ -23,9 +23,6 @@ jobs:
     name: Build Signed APK & Publish Release
     runs-on: ubuntu-latest
 
-    env:
-      KEYSTORE_FILE: ${{ runner.temp }}/release.jks
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -89,6 +86,7 @@ jobs:
 
       - name: Decode & validate signing keystore
         env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -256,4 +254,6 @@ jobs:
 
       - name: Clean up temporary keystore
         if: always()
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
         run: rm -f "$KEYSTORE_FILE"
