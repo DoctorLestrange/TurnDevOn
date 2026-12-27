@@ -19,14 +19,14 @@ A lightweight, privacy-first Android utility to inspect, open, and toggle **Deve
 
 ## Installation
 
-1. Download the signed `TurnDevOn-v0.1.0.apk` from [Releases](https://github.com/DoctorLestrange/TurnDevOn/releases).
-2. Optionally verify its integrity against the accompanying `TurnDevOn-v0.1.0.apk.sha256` file:
+1. Download the signed `TurnDevOn-v0.1.1.apk` from [Releases](https://github.com/DoctorLestrange/TurnDevOn/releases).
+2. Optionally verify its integrity against the accompanying `TurnDevOn-v0.1.1.apk.sha256` file:
    ```bash
-   sha256sum -c TurnDevOn-v0.1.0.apk.sha256
+   sha256sum -c TurnDevOn-v0.1.1.apk.sha256
    ```
 3. Install it on your device (or via ADB):
    ```bash
-   adb install -r TurnDevOn-v0.1.0.apk
+   adb install -r TurnDevOn-v0.1.1.apk
    ```
 
 ## One-Time Setup for Direct Toggling
