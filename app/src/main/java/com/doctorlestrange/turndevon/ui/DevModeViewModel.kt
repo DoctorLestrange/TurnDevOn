@@ -245,6 +245,12 @@ class DevModeViewModel(
     private fun launchDeveloperSettings() {
         when (gateway.openDeveloperSettings()) {
             SettingsLaunchResult.Opened -> Unit
+            SettingsLaunchResult.NeedsSystemSync -> {
+                _events.trySend(
+                    DevModeEvent.ShowMessage(messageRes = R.string.msg_dev_settings_syncing),
+                )
+            }
+
             SettingsLaunchResult.Unavailable -> {
                 _events.trySend(
                     DevModeEvent.ShowMessage(
@@ -258,10 +264,15 @@ class DevModeViewModel(
 
     fun openAboutPhoneSettings() {
         when (gateway.openAboutPhoneSettings()) {
-            SettingsLaunchResult.Opened -> Unit
+            SettingsLaunchResult.Opened,
+            SettingsLaunchResult.NeedsSystemSync,
+            -> Unit
+
             SettingsLaunchResult.Unavailable -> {
                 when (gateway.openSystemSettings()) {
-                    SettingsLaunchResult.Opened -> {
+                    SettingsLaunchResult.Opened,
+                    SettingsLaunchResult.NeedsSystemSync,
+                    -> {
                         _events.trySend(
                             DevModeEvent.ShowMessage(R.string.msg_about_phone_unavailable),
                         )
@@ -279,7 +290,10 @@ class DevModeViewModel(
 
     fun openSystemSettings() {
         when (gateway.openSystemSettings()) {
-            SettingsLaunchResult.Opened -> Unit
+            SettingsLaunchResult.Opened,
+            SettingsLaunchResult.NeedsSystemSync,
+            -> Unit
+
             SettingsLaunchResult.Unavailable -> {
                 _events.trySend(DevModeEvent.ShowMessage(R.string.msg_settings_unavailable))
             }

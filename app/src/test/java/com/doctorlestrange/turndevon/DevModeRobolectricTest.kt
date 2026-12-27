@@ -2,7 +2,9 @@ package com.doctorlestrange.turndevon
 
 import android.Manifest
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.UserManager
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
@@ -192,6 +194,76 @@ class DevModeRobolectricTest {
         assertEquals(0, settingsIntent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 
+    @Test
+    fun `disabled developer settings component helper matches only disabled stub`() {
+        assertTrue(
+            AndroidDeveloperOptionsGateway.isDisabledDeveloperSettingsComponent(
+                "com.android.settings.development.DevelopmentSettingsDisabledActivity",
+            ),
+        )
+        assertFalse(
+            AndroidDeveloperOptionsGateway.isDisabledDeveloperSettingsComponent(
+                "com.android.settings.Settings\$DevelopmentSettingsDashboardActivity",
+            ),
+        )
+        assertFalse(AndroidDeveloperOptionsGateway.isDisabledDeveloperSettingsComponent(null))
+        assertFalse(AndroidDeveloperOptionsGateway.isDisabledDeveloperSettingsComponent(""))
+    }
+
+    @Test
+    fun `real gateway syncs Settings instead of launching disabled stub when dev mode is enabled`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val shadowPm = shadowOf(app.packageManager)
+        val stubComponent = ComponentName(
+            "com.android.settings",
+            "com.android.settings.development.DevelopmentSettingsDisabledActivity",
+        )
+        shadowPm.addActivityIfNotPresent(stubComponent)
+        shadowPm.addIntentFilterForActivity(
+            stubComponent,
+            IntentFilter(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+            },
+        )
+        Settings.Global.putInt(app.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+
+        val gateway = AndroidDeveloperOptionsGateway(app)
+        val result = gateway.openDeveloperSettings()
+
+        assertEquals(SettingsLaunchResult.NeedsSystemSync, result)
+        val started = shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_DEVICE_INFO_SETTINGS, started.action)
+        assertTrue((started.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertTrue((started.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0)
+    }
+
+    @Test
+    fun `real gateway keeps normal developer settings launch when dashboard activity is enabled`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val shadowPm = shadowOf(app.packageManager)
+        val dashboardComponent = ComponentName(
+            "com.android.settings",
+            "com.android.settings.Settings\$DevelopmentSettingsDashboardActivity",
+        )
+        shadowPm.addActivityIfNotPresent(dashboardComponent)
+        shadowPm.addIntentFilterForActivity(
+            dashboardComponent,
+            IntentFilter(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+            },
+        )
+        Settings.Global.putInt(app.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+
+        val gateway = AndroidDeveloperOptionsGateway(app)
+        val result = gateway.openDeveloperSettings()
+
+        assertEquals(SettingsLaunchResult.Opened, result)
+        val started = shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, started.action)
+        assertTrue((started.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertTrue((started.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0)
+    }
+
     // --- ViewModel tests ---
 
     @Test
@@ -377,6 +449,23 @@ class DevModeRobolectricTest {
         assertTrue(fake.isDevEnabled)
         assertEquals(1, fake.openDevSettingsCalls)
         assertEquals(true, fake.devEnabledWhenSettingsOpened)
+    }
+
+    @Test
+    fun `open developer settings reports sync message when Settings stub is stale`() = runTest {
+        val fake = FakeGateway(
+            isDevEnabled = true,
+            devSettingsResult = SettingsLaunchResult.NeedsSystemSync,
+        )
+        val viewModel = DevModeViewModel(fake, testDispatcher)
+        advanceUntilIdle()
+
+        viewModel.openDeveloperSettings()
+
+        assertEquals(
+            DevModeEvent.ShowMessage(messageRes = R.string.msg_dev_settings_syncing),
+            viewModel.events.first(),
+        )
     }
 
     @Test

@@ -66,6 +66,7 @@
     <string name="msg_toggle_blocked_by_policy">Debugging features are disabled by device policy.</string>
     <string name="msg_toggle_rejected_by_system">Android rejected the change. Open Developer Settings to toggle it manually.</string>
     <string name="msg_dev_settings_unavailable">Developer options screen is unavailable on this device.</string>
+    <string name="msg_dev_settings_syncing">Refreshing Android Settings shortcut. Return and tap Open Developer Settings again.</string>
     <string name="msg_about_phone_unavailable">Could not open About phone. Opening System Settings instead.</string>
     <string name="msg_settings_unavailable">Could not open system settings on this device.</string>
     <string name="msg_command_copied">Command copied to clipboard</string>

@@ -66,6 +66,7 @@ data class ToggleOutcome(
 
 sealed interface SettingsLaunchResult {
     data object Opened : SettingsLaunchResult
+    data object NeedsSystemSync : SettingsLaunchResult
     data object Unavailable : SettingsLaunchResult
 }
 
@@ -187,11 +188,55 @@ class AndroidDeveloperOptionsGateway(
         return ToggleOutcome(result = result, snapshot = snapshot)
     }
 
-    override fun openDeveloperSettings(): SettingsLaunchResult =
-        launchSettingsAction(
+    override fun openDeveloperSettings(): SettingsLaunchResult {
+        val devIntent = buildSettingsIntent(
             action = Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
             clearTask = true,
         )
+        val isDevEnabled = readGlobalFlag(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED)
+        val resolvedInfo = runCatching {
+            appContext.packageManager.resolveActivity(devIntent, 0)?.activityInfo
+        }.getOrNull()
+
+        // AOSP & OEM Settings (e.g. Android 12 Moto My UX) declare
+        // Settings$DevelopmentSettingsDashboardActivity android:enabled="false" and only toggle
+        // it back on inside SettingsActivity.doUpdateTilesList(). After TurnDevOn sets
+        // DEVELOPMENT_SETTINGS_ENABLED = 1 externally, ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+        // can still resolve to DevelopmentSettingsDisabledActivity, which toasts
+        // "Please enable developer options first." and exits immediately.
+        if (isDevEnabled && isDisabledDeveloperSettingsComponent(resolvedInfo?.name)) {
+            val resolvedPackage = resolvedInfo?.packageName
+            if (!resolvedPackage.isNullOrBlank()) {
+                val subSettingsIntent = Intent().apply {
+                    setClassName(resolvedPackage, "$resolvedPackage.SubSettings")
+                    putExtra(EXTRA_SHOW_FRAGMENT, DEVELOPMENT_SETTINGS_FRAGMENT)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                }
+                val subSettingsInfo = runCatching {
+                    appContext.packageManager.resolveActivity(subSettingsIntent, 0)?.activityInfo
+                }.getOrNull()
+                if (subSettingsInfo?.exported == true && tryStartActivity(subSettingsIntent)) {
+                    return SettingsLaunchResult.Opened
+                }
+            }
+
+            // Force a fresh SettingsActivity instance so doUpdateTilesList() runs and re-enables
+            // Settings$DevelopmentSettingsDashboardActivity in PackageManager.
+            if (tryStartActivity(buildSettingsIntent(Settings.ACTION_DEVICE_INFO_SETTINGS, clearTask = true))) {
+                return SettingsLaunchResult.NeedsSystemSync
+            }
+            if (tryStartActivity(buildSettingsIntent(Settings.ACTION_SETTINGS, clearTask = true))) {
+                return SettingsLaunchResult.NeedsSystemSync
+            }
+            return SettingsLaunchResult.Unavailable
+        }
+
+        return if (tryStartActivity(devIntent)) {
+            SettingsLaunchResult.Opened
+        } else {
+            SettingsLaunchResult.Unavailable
+        }
+    }
 
     override fun openAboutPhoneSettings(): SettingsLaunchResult =
         launchSettingsAction(Settings.ACTION_DEVICE_INFO_SETTINGS)
@@ -253,21 +298,44 @@ class AndroidDeveloperOptionsGateway(
         action: String,
         clearTask: Boolean = false,
     ): SettingsLaunchResult {
-        val intent = Intent(action).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (clearTask) {
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            }
-        }
-        return try {
-            appContext.startActivity(intent)
+        return if (tryStartActivity(buildSettingsIntent(action, clearTask))) {
             SettingsLaunchResult.Opened
-        } catch (_: ActivityNotFoundException) {
-            SettingsLaunchResult.Unavailable
-        } catch (_: SecurityException) {
-            SettingsLaunchResult.Unavailable
-        } catch (_: Exception) {
+        } else {
             SettingsLaunchResult.Unavailable
         }
+    }
+
+    private fun buildSettingsIntent(
+        action: String,
+        clearTask: Boolean = false,
+    ): Intent = Intent(action).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (clearTask) {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+    }
+
+    private fun tryStartActivity(intent: Intent): Boolean =
+        try {
+            appContext.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            false
+        }
+
+    companion object {
+        private const val EXTRA_SHOW_FRAGMENT = ":settings:show_fragment"
+        private const val DEVELOPMENT_SETTINGS_FRAGMENT =
+            "com.android.settings.development.DevelopmentSettingsDashboardFragment"
+
+        internal fun isDisabledDeveloperSettingsComponent(className: String?): Boolean =
+            !className.isNullOrBlank() && (
+                className.endsWith("DevelopmentSettingsDisabledActivity") ||
+                    className.contains("Disabled", ignoreCase = true)
+                )
     }
 }
