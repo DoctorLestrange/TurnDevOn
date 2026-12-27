@@ -2,6 +2,7 @@ package com.doctorlestrange.turndevon
 
 import android.Manifest
 import android.app.Application
+import android.content.Intent
 import android.os.UserManager
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
@@ -165,6 +166,30 @@ class DevModeRobolectricTest {
             "adb shell pm revoke com.doctorlestrange.turndevon android.permission.WRITE_SECURE_SETTINGS",
             DeveloperSystemSnapshot.buildAdbRevokeCommand("com.doctorlestrange.turndevon"),
         )
+    }
+
+    @Test
+    fun `real gateway clears stale Settings task only for developer settings`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val gateway = AndroidDeveloperOptionsGateway(app)
+
+        assertEquals(SettingsLaunchResult.Opened, gateway.openDeveloperSettings())
+        val devIntent = shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, devIntent.action)
+        assertTrue((devIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertTrue((devIntent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0)
+
+        assertEquals(SettingsLaunchResult.Opened, gateway.openAboutPhoneSettings())
+        val aboutIntent = shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_DEVICE_INFO_SETTINGS, aboutIntent.action)
+        assertTrue((aboutIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertEquals(0, aboutIntent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK)
+
+        assertEquals(SettingsLaunchResult.Opened, gateway.openSystemSettings())
+        val settingsIntent = shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_SETTINGS, settingsIntent.action)
+        assertTrue((settingsIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertEquals(0, settingsIntent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 
     // --- ViewModel tests ---
@@ -331,6 +356,27 @@ class DevModeRobolectricTest {
             ),
             viewModel.events.first(),
         )
+    }
+
+    @Test
+    fun `open developer settings waits for in-flight toggle and coalesces duplicate taps`() = runTest {
+        val fake = FakeGateway(
+            isDevEnabled = false,
+            hasPermission = true,
+        )
+        val viewModel = DevModeViewModel(fake, testDispatcher)
+        advanceUntilIdle()
+
+        viewModel.onToggleRequested()
+        viewModel.openDeveloperSettings()
+        viewModel.openDeveloperSettings()
+        assertEquals(0, fake.openDevSettingsCalls)
+
+        advanceUntilIdle()
+
+        assertTrue(fake.isDevEnabled)
+        assertEquals(1, fake.openDevSettingsCalls)
+        assertEquals(true, fake.devEnabledWhenSettingsOpened)
     }
 
     @Test
@@ -564,6 +610,7 @@ class DevModeRobolectricTest {
     ) : DeveloperOptionsGateway {
         var setCalls = 0
         var openDevSettingsCalls = 0
+        var devEnabledWhenSettingsOpened: Boolean? = null
         var openAboutPhoneCalls = 0
         var openSystemSettingsCalls = 0
 
@@ -590,6 +637,7 @@ class DevModeRobolectricTest {
 
         override fun openDeveloperSettings(): SettingsLaunchResult {
             openDevSettingsCalls++
+            devEnabledWhenSettingsOpened = isDevEnabled
             return devSettingsResult
         }
 

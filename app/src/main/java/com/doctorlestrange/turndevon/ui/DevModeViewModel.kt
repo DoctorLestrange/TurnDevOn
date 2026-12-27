@@ -75,6 +75,8 @@ class DevModeViewModel(
     private val stateMutex = Mutex()
 
     private var refreshJob: Job? = null
+    private var toggleJob: Job? = null
+    private var openDevSettingsJob: Job? = null
     private var pendingRefresh = false
     private var busyIndicatorJob: Job? = null
     private var unregisterObserver: (() -> Unit)? = null
@@ -153,7 +155,7 @@ class DevModeViewModel(
             }
         }
 
-        viewModelScope.launch {
+        toggleJob = viewModelScope.launch {
             val outcome: ToggleOutcome? = try {
                 stateMutex.withLock {
                     withContext(ioDispatcher) {
@@ -228,6 +230,19 @@ class DevModeViewModel(
     }
 
     fun openDeveloperSettings() {
+        val activeToggle = toggleJob
+        if (activeToggle?.isActive == true) {
+            if (openDevSettingsJob?.isActive == true) return
+            openDevSettingsJob = viewModelScope.launch {
+                activeToggle.join()
+                launchDeveloperSettings()
+            }
+            return
+        }
+        launchDeveloperSettings()
+    }
+
+    private fun launchDeveloperSettings() {
         when (gateway.openDeveloperSettings()) {
             SettingsLaunchResult.Opened -> Unit
             SettingsLaunchResult.Unavailable -> {
@@ -331,6 +346,8 @@ class DevModeViewModel(
         stopObserving()
         pendingRefresh = false
         refreshJob?.cancel()
+        toggleJob?.cancel()
+        openDevSettingsJob?.cancel()
         busyIndicatorJob?.cancel()
         copiedResetJob?.cancel()
         super.onCleared()

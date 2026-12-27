@@ -188,7 +188,10 @@ class AndroidDeveloperOptionsGateway(
     }
 
     override fun openDeveloperSettings(): SettingsLaunchResult =
-        launchSettingsAction(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+        launchSettingsAction(
+            action = Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
+            clearTask = true,
+        )
 
     override fun openAboutPhoneSettings(): SettingsLaunchResult =
         launchSettingsAction(Settings.ACTION_DEVICE_INFO_SETTINGS)
@@ -246,9 +249,15 @@ class AndroidDeveloperOptionsGateway(
                 ?.getBoolean(UserManager.DISALLOW_DEBUGGING_FEATURES, false) == true
         }.getOrDefault(false)
 
-    private fun launchSettingsAction(action: String): SettingsLaunchResult {
+    private fun launchSettingsAction(
+        action: String,
+        clearTask: Boolean = false,
+    ): SettingsLaunchResult {
         val intent = Intent(action).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (clearTask) {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            }
         }
         return try {
             appContext.startActivity(intent)
